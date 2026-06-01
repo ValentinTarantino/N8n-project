@@ -1,0 +1,415 @@
+{
+  "name": "My workflow 3",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "filters": {
+          "labelIds": [
+            "INBOX"
+          ]
+        }
+      },
+      "id": "ad19da64-9679-48bc-8ff9-507e9bce2fb6",
+      "name": "Gmail Trigger (New Email)",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [
+        112,
+        208
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nfTAZdszk9UT3V7u",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "RECLAMO",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "2e095fda-e86c-4ccf-8633-9ba00bf0e997"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Reclamo"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.output }}",
+                    "rightValue": "VENTAS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    },
+                    "id": "a4d718aa-c0fa-4812-8334-91e582f73fd4"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Ventas"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "id": "8e751113-acc2-496a-a117-e194f876ac03",
+      "name": "Router por Categoría",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3,
+      "position": [
+        656,
+        208
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1ZV_mrG-R-2rxuQVq2uYAvJykJKahegtBaeBbm-tMzNE",
+          "mode": "list",
+          "cachedResultName": "Clasificacion",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZV_mrG-R-2rxuQVq2uYAvJykJKahegtBaeBbm-tMzNE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1ZV_mrG-R-2rxuQVq2uYAvJykJKahegtBaeBbm-tMzNE/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Fecha": "={{ $now }}",
+            "Remitente": "={{ $('Gmail Trigger (New Email)').item.json.From }}",
+            "Contenido": "={{ $('Gmail Trigger (New Email)').item.json.Subject }}",
+            "Categoria": "={{ $('AI Agent').item.json.output }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Fecha",
+              "displayName": "Fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Remitente",
+              "displayName": "Remitente",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Contenido",
+              "displayName": "Contenido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Categoria",
+              "displayName": "Categoria",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "e357afe7-1f0e-49c2-8363-d0c7381f9722",
+      "name": "Google Sheets Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [
+        944,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "DnA9b8xlKaM1d4tN",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "=#general-n8n",
+          "mode": "id"
+        },
+        "text": "=🚨 *NUEVO RECLAMO DETECTADO* 🚨\n\n*Detalles del Caso:*\n*------------------------------------*\n📧 *Remitente:* {{ $('Gmail Trigger (New Email)').item.json.From }}\n📝 *Mensaje:* {{ $node[\"Gmail Trigger (New Email)\"].json.snippet }}\n🤖 *Clasificación IA:* {{ $node[\"AI Agent\"].json.output }}\n*------------------------------------*\n_Por favor, dar respuesta al cliente a la brevedad._",
+        "otherOptions": {}
+      },
+      "id": "0655caa6-ebb2-4f2a-bfa4-7ae2dca1c16b",
+      "name": "Slack Alert (Reclamos)",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [
+        944,
+        112
+      ],
+      "webhookId": "21adc05f-b798-4f1a-b8b5-ec178378f7ec",
+      "credentials": {
+        "slackApi": {
+          "id": "YG3rwkHXYmqXUEpR",
+          "name": "Slack account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Eres un clasificador algorítmico. Tu única función es leer el texto del correo y devolver UNA SOLA PALABRA: RECLAMO, CONSULTA o VENTAS.\n\nREGLA DE ORO: No respondas con oraciones, no pidas más información. Si el texto está vacío o es confuso, responde 'CONSULTA'.\n\nTexto del correo a procesar:\n###\n{{ $node[\"Gmail Trigger (New Email)\"].json.Subject }}\n{{ $node[\"Gmail Trigger (New Email)\"].json.Snippet }}\n###",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        352,
+        208
+      ],
+      "id": "86219243-9b66-4567-b675-56d5567b56db",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        304,
+        384
+      ],
+      "id": "27164af0-b289-4a28-a538-c63e185fe229",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "FjVziXSOyfFmnaWz",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "sesion-gmail"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        448,
+        400
+      ],
+      "id": "7306ba74-66b8-4b36-ab5b-da9c0dc4830d",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger (New Email)').item.json.id }}",
+        "emailType": "text",
+        "message": "=\"Hola! Muchas gracias por contactarte.  Hemos recibido tu mensaje y nuestro equipo de {{ $node[\"AI Agent\"].json.output }} ya lo está revisando. Nos comunicaremos con vos a la brevedad.  Saludos, El equipo de Automatización.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        320
+      ],
+      "id": "f74b4558-03fa-40a2-aaa3-85d6825e1538",
+      "name": "Reply to a message",
+      "webhookId": "d44f1b61-9da2-4a15-aa21-80caf1da8315",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nfTAZdszk9UT3V7u",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "reply",
+        "messageId": "={{ $('Gmail Trigger (New Email)').item.json.id }}",
+        "emailType": "text",
+        "message": "=Hola {{ $node[\"Gmail Trigger (New Email)\"].json.From }}!\n\nLamentamos mucho el inconveniente con tu correo titulado \"{{ $node[\"Gmail Trigger (New Email)\"].json.Subject }}\".\n\nTe confirmamos que tu RECLAMO ya fue ingresado...",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1152,
+        112
+      ],
+      "id": "8828bd10-e5f0-45a0-8b36-280c51bdf55a",
+      "name": "Reply to a message1",
+      "webhookId": "c797c909-0139-468c-a95f-e2f95a85566a",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "nfTAZdszk9UT3V7u",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Gmail Trigger (New Email)": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Router por Categoría": {
+      "main": [
+        [
+          {
+            "node": "Slack Alert (Reclamos)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Google Sheets Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Router por Categoría",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets Log": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slack Alert (Reclamos)": {
+      "main": [
+        [
+          {
+            "node": "Reply to a message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "97ed1770-d61a-4288-9070-7253d11f6ca7",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "51baadaff90b12fdfeac3f154b762ca8ba57e22cc3cd688bf9f862a9d5c48c11"
+  },
+  "id": "RDegHuwP2CFDU1rv",
+  "tags": []
+}
